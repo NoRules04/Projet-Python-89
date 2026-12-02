@@ -98,11 +98,46 @@ def liste_trajets():
                            type_velo=type_velo, types=TYPES_VELO)
 
 
+
 @bp.route("/trajets/nouveau", methods=["GET", "POST"])
 def nouveau_trajet():
     """Formulaire de création d'un trajet."""
-    # TODO 6a : GET : afficher trajet_form.html (stations, types, erreurs=[], saisie={}). POST : valider_trajet(request.form.to_dict(), session). Erreurs : réafficher le formulaire avec le code 422. Succès : créer, commit, flash(...), puis redirect(url_for("pages.liste_trajets")).
-    return "TODO 6a : à écrire", 501
+    session = get_session()
+
+    stations = session.scalars(
+        select(Station).order_by(Station.nom)
+    ).all()
+
+    if request.method == "GET":
+        return render_template(
+            "trajet_form.html",
+            stations=stations,
+            types=TYPES_VELO,
+            erreurs=[],
+            saisie={}
+        )
+
+    saisie = request.form.to_dict()
+
+    valeurs, erreurs = valider_trajet(saisie, session)
+
+    if erreurs:
+        return render_template(
+            "trajet_form.html",
+            stations=stations,
+            types=TYPES_VELO,
+            erreurs=erreurs,
+            saisie=saisie
+        ), 422
+
+    trajet = Trajet(**valeurs)
+    session.add(trajet)
+    session.commit()
+
+    flash(f"Trajet n°{trajet.id} créé")
+
+    return redirect(url_for("pages.liste_trajets"))
+
 
 
 @bp.get("/tableau-de-bord")
