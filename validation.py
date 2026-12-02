@@ -28,7 +28,73 @@ def _normaliser_date(texte):
     return texte
 
 
+
+
 def valider_trajet(donnees, session):
-    """Valide un trajet. Renvoie (valeurs, erreurs) : on rapporte TOUTES les erreurs d'un coup."""
-    # TODO 5b : Ecrivez la validation : stations existantes et différentes, type_velo dans TYPES_VELO, duree_min entre 1 et 240, debut facultatif au format AAAA-MM-JJ HH:MM:SS. Rapportez TOUTES les erreurs d'un coup. Renvoyez (valeurs, erreurs). Les fonctions _entier et _normaliser_date sont déjà écrites.
-    return {}, ["TODO 5b : à écrire"]
+    """Valide un trajet. Renvoie (valeurs, erreurs)."""
+    valeurs = {}
+    erreurs = []
+
+    # 1. Departure station
+    station_depart = _entier(donnees.get("station_depart"))
+
+    if station_depart is None:
+        erreurs.append("station_depart doit être un entier")
+    elif session.get(Station, station_depart) is None:
+        erreurs.append("Station de départ introuvable")
+
+    # 2. Arrival station
+    station_arrivee = _entier(donnees.get("station_arrivee"))
+
+    if station_arrivee is None:
+        erreurs.append("station_arrivee doit être un entier")
+    elif session.get(Station, station_arrivee) is None:
+        erreurs.append("Station d'arrivée introuvable")
+
+    # 3. Stations must be different
+    if (station_depart is not None
+            and station_arrivee is not None
+            and station_depart == station_arrivee):
+        erreurs.append("Les stations doivent être différentes")
+
+    # 4. Bicycle type
+    type_velo = donnees.get("type_velo")
+
+    if type_velo not in TYPES_VELO:
+        erreurs.append("type_velo invalide")
+    else:
+        valeurs["type_velo"] = type_velo
+
+    # 5. Duration
+    duree_min = _entier(donnees.get("duree_min"))
+
+    if duree_min is None or not 1 <= duree_min <= 240:
+        erreurs.append("duree_min doit être entre 1 et 240")
+    else:
+        valeurs["duree_min"] = duree_min
+
+    # 6. Optional date
+    debut = donnees.get("debut")
+
+    if debut:
+        try:
+            valeurs["debut"] = _normaliser_date(debut)
+        except (ValueError, AttributeError):
+            erreurs.append(
+                "debut doit respecter le format AAAA-MM-JJ HH:MM:SS"
+            )
+    else:
+        valeurs["debut"] = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+    # 7. Add station IDs
+    if station_depart is not None:
+        valeurs["station_depart"] = station_depart
+
+    if station_arrivee is not None:
+        valeurs["station_arrivee"] = station_arrivee
+
+    return valeurs, erreurs
+
+
