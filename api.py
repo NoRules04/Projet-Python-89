@@ -16,35 +16,85 @@ bp = Blueprint("api", __name__)
 def sante():
     """Vérifie que l'API répond."""
     # TODO 1a : Retournez un dictionnaire {"statut": "ok", "heure": <date et heure du moment>} (datetime.now().strftime). Flask le transforme en JSON.
-    return erreur(501, "TODO 1a : à écrire")
+    return {"statut": "ok", "heure": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
 
 @bp.get("/stations")
 def liste_stations():
-    """Liste des stations (filtre facultatif : ?arrondissement=11)."""
+    """Liste des stations, filtrable par arrondissement."""
     # TODO 2a : Lisez ?arrondissement avec request.args.get(..., type=int), construisez un select(Station) (filtré si besoin) et retournez jsonify([s.en_dict() ...]).
-    return erreur(501, "TODO 2a : à écrire")
+    session = get_session()
+    arrondissement = request.args.get("arrondissement", type=int)
+    requete = select(Station).order_by(Station.id)
+    if arrondissement is not None:
+        requete = requete.where(Station.arrondissement == arrondissement)
+    return jsonify([station.en_dict() for station in session.scalars(requete)])
 
 
 @bp.get("/stations/<int:id>")
 def detail_station(id):
     """Détail d'une station, avec son nombre de départs et d'arrivées."""
-    # TODO 2b : Station inconnue : return erreur(404, ...). Sinon : jsonify({**station.en_dict(), "nb_departs": ..., "nb_arrivees": ...}) avec func.count().
-    return erreur(501, "TODO 2b : à écrire")
+    session = get_session()
+    station = session.get(Station, id)
+    if station is None:
+        return erreur(404, "Station introuvable")
+    resultat = station.en_dict()
+    resultat["nb_departs"] = session.scalar(
+        select(func.count()).select_from(Trajet).where(Trajet.station_depart == id)
+    )
+    resultat["nb_arrivees"] = session.scalar(
+        select(func.count()).select_from(Trajet).where(Trajet.station_arrivee == id)
+    )
+    return jsonify(resultat)
 
 
 @bp.get("/trajets")
 def liste_trajets():
     """Liste paginée des trajets (filtre : type_velo ; pagination : limit de 1 à 100, offset)."""
     # TODO 3a : Lisez limit (défaut 20, de 1 à 100), offset (>= 0) et type_velo (mécanique ou électrique). Paramètre invalide : return erreur(400, ...). Sinon jsonify(total=..., limit=..., offset=..., resultats=[...]). Le total tient compte du filtre.
-    return erreur(501, "TODO 3a : à écrire")
+    session = get_session()
+
+    try:
+        limit = int(request.args.get("limit", 20))
+    except ValueError:
+        return erreur(400, "Paramètre limit invalide")
+    if limit < 1 or limit > 100:
+        return erreur(400, "Paramètre limit invalide")
+
+    try:
+        offset = int(request.args.get("offset", 0))
+    except ValueError:
+        return erreur(400, "Paramètre offset invalide")
+    if offset < 0:
+        return erreur(400, "Paramètre offset invalide")
+
+    type_velo = request.args.get("type_velo")
+    if type_velo is not None and type_velo not in TYPES_VELO:
+        return erreur(400, "Paramètre type_velo invalide")
+
+    requete = select(Trajet)
+    if type_velo is not None:
+        requete = requete.where(Trajet.type_velo == type_velo)
+
+    total = session.scalar(select(func.count()).select_from(requete.subquery()))
+    page = session.scalars(requete.order_by(Trajet.id).offset(offset).limit(limit))
+
+    return jsonify(
+        total=total,
+        limit=limit,
+        offset=offset,
+        resultats=[trajet.en_dict() for trajet in page],
+    )
 
 
 @bp.get("/trajets/<int:id>")
 def detail_trajet(id):
     """Détail d'un trajet."""
-    # TODO 3b : Un trajet par son numéro, avec erreur(404, ...) s'il n'existe pas.
-    return erreur(501, "TODO 3b : à écrire")
+    session = get_session()
+    trajet = session.get(Trajet, id)
+    if trajet is None:
+        return erreur(404, "Trajet non trouvé")
+    return jsonify(trajet.en_dict())
 
 
 @bp.post("/trajets")
