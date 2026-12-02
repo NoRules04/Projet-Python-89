@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titre %}Trajets{% endblock %}
+{% block contenu %}
+  <h1>Trajets <small>({{ total }})</small></h1>
+
+  <p class="filtre">
+    Type :
+    <a href="{{ url_for('pages.liste_trajets') }}" {% if not type_velo %}class="actif"{% endif %}>tous</a>
+    {% for t in types %}
+      · <a href="{{ url_for('pages.liste_trajets', type_velo=t) }}" {% if t == type_velo %}class="actif"{% endif %}>{{ t }}</a>
+    {% endfor %}
+  </p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>N°</th>
+        <th>Début</th>
+        <th>Départ</th>
+        <th>Arrivée</th>
+        <th>Type de vélo</th>
+        <th>Durée (min)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in trajets %}
+        <tr>
+          <td>{{ t.id }}</td>
+          <td>{{ t.debut }}</td>
+          <td>{{ t.station_depart }}</td>
+          <td>{{ t.station_arrivee }}</td>
+          <td>{{ t.type_velo }}</td>
+          <td>{{ t.duree_min }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6">Aucun trajet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="pagination">
+    {% if page > 1 %}
+      <a href="{{ url_for('pages.liste_trajets', page=page - 1, type_velo=type_velo) }}">← Précédente</a>
+    {% endif %}
+    Page {{ page }} / {{ nb_pages }}
+    {% if page < nb_pages %}
+      <a href="{{ url_for('pages.liste_trajets', page=page + 1, type_velo=type_velo) }}">Suivante →</a>
+    {% endif %}
+  </p>
+{% endblock %}

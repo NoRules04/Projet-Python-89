@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}RoueLibre{% endblock %} · RoueLibre</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav>
+  <a href="{{ url_for('pages.accueil') }}">Accueil</a>
+  <a href="{{ url_for('pages.liste_stations') }}">Stations</a>
+  <a href="{{ url_for('pages.liste_trajets') }}">Trajets</a>
+  <a href="{{ url_for('pages.nouveau_trajet') }}">Nouveau trajet</a>
+  <a href="{{ url_for('pages.tableau_de_bord') }}">Tableau de bord</a>
+</nav>
+  <main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for categorie, message in messages %}
+    <div class="flash {{ categorie }}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endwith %}
+
+    {% block contenu %}{% endblock %}
+  </main>
+
+  <footer>RoueLibre · TP Flask · données fictives</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

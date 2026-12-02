@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titre %}Tableau de bord{% endblock %}
+{% block contenu %}
+  <h1>Tableau de bord</h1>
+  <div class="grille">
+    <section><h2>Trajets par type de vélo</h2><canvas id="graph-type"></canvas></section>
+    <section><h2>Trajets par heure</h2><canvas id="graph-heure"></canvas></section>
+    <section><h2>Top 5 des stations de départ</h2><canvas id="graph-stations"></canvas></section>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='chart.umd.js') }}"></script>
+  <script>
+    // Le navigateur appelle NOTRE API, puis Chart.js dessine.
+    async function charger(url) {
+      const reponse = await fetch(url);
+      if (!reponse.ok) throw new Error(url + " a répondu " + reponse.status);
+      return reponse.json();
+    }
+
+    // Graphique FOURNI comme modèle : trajets par type de vélo
+    charger("/api/stats/par-type").then(d => {
+      new Chart(document.getElementById("graph-type"), {
+        type: "bar",
+        data: {labels: d.map(x => x.type_velo),
+               datasets: [{label: "Nombre de trajets", data: d.map(x => x.nb)}]}
+      });
+    });
+
+    
+// Graphique 2 : trajets par heure
+charger("/api/stats/par-heure").then(d => {
+    new Chart(document.getElementById("graph-heure"), {
+        type: "line",
+        data: {
+            labels: d.map(x => x.heure),
+            datasets: [{
+                label: "Nombre de trajets",
+                data: d.map(x => x.nb)
+            }]
+        }
+    });
+});
+
+// Graphique 3 : top 5 des stations
+charger("/api/stats/top-stations?n=5").then(d => {
+    new Chart(document.getElementById("graph-stations"), {
+        type: "bar",
+        data: {
+            labels: d.map(x => x.nom),
+            datasets: [{
+                label: "Nombre de départs",
+                data: d.map(x => x.nb_departs)
+            }]
+        },
+        options: {
+            indexAxis: "y"
+        }
+    });
+});
+
+  </script>
+{% endblock %}

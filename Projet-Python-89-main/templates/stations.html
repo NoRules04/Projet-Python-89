@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}Stations{% endblock %}
+{% block contenu %}
+  <h1>Stations</h1>
+
+  <form method="get" class="filtre">
+    <label for="arr">Arrondissement</label>
+    <select name="arrondissement" id="arr" onchange="this.form.submit()">
+      <option value="">Tous</option>
+      {% for a in arrondissements %}
+        <option value="{{ a }}" {% if a == choisi %}selected{% endif %}>{{ a }}e</option>
+      {% endfor %}
+    </select>
+    <noscript><button>Filtrer</button></noscript>
+  </form>
+  <table>
+    <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Arrondissement</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in stations %}
+        <tr>
+          <td><a href="{{ url_for('pages.detail_station', id=s.id) }}">{{ s.nom }}</a></td>
+          <td>{{ s.arrondissement }}e</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="2">Aucune station.</td>
+        </tr>
+      {% endfor %}
+      
+    </tbody>
+  </table>
+{% endblock %}
